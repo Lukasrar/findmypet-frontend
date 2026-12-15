@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { HTMLInputTypeAttribute } from "react";
 import axios from "axios";
-import { FormikProvider, useField, useFormik } from "formik";
+import { useMutation } from "@tanstack/react-query";
+import { useFormik } from "formik";
+import type { FormikProps } from "formik";
 import * as Yup from "yup";
 import { Check, PawPrint, Upload, UserRound } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { setAccessToken } from "../../lib/api";
-import { login, register } from "../../lib/auth";
+import { login, register, type LoginRequest, type RegisterRequest } from "../../lib/auth";
+import type { AuthResponse } from "../../types/api";
 import { Logo } from "../brand/Logo";
 import { LanguageSelector } from "../shared/LanguageSelector";
 import { Button } from "../ui/button";
@@ -31,6 +34,9 @@ type TextFieldName = Exclude<keyof AuthValues, "photo">;
 type DuplicateField = "username" | "email";
 type FieldErrors = Partial<Record<DuplicateField, string>>;
 type Translate = (key: TranslationKey) => string;
+type AuthSubmission =
+  | { mode: "register"; payload: RegisterRequest }
+  | { mode: "login"; payload: LoginRequest };
 
 const inputClassName =
   "h-11 w-full rounded-control border border-border-strong bg-white px-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15";
@@ -106,6 +112,7 @@ function getLoginSchema(t: Translate) {
 
 function TextField({
   autoComplete,
+  formik,
   hint,
   label,
   name,
@@ -113,14 +120,15 @@ function TextField({
   type = "text",
 }: {
   autoComplete?: string;
+  formik: FormikProps<AuthValues>;
   hint?: string;
   label: string;
   name: TextFieldName;
   required?: boolean;
   type?: HTMLInputTypeAttribute;
 }) {
-  const [field, meta] = useField<string>(name);
-  const error = meta.touched ? meta.error : undefined;
+  const field = formik.getFieldProps(name);
+  const error = formik.touched[name] ? formik.errors[name] : undefined;
   const hintId = hint ? `${name}-hint` : undefined;
   const errorId = error ? `${name}-error` : undefined;
 
@@ -157,6 +165,10 @@ export function AuthPage() {
     () => (mode === "register" ? getRegisterSchema(t) : getLoginSchema(t)),
     [mode, t],
   );
+  const authMutation = useMutation<AuthResponse, unknown, AuthSubmission>({
+    mutationFn: ({ mode: requestMode, payload }) =>
+      requestMode === "register" ? register(payload) : login(payload),
+  });
 
   const formik = useFormik<AuthValues>({
     initialValues: {
@@ -175,22 +187,29 @@ export function AuthPage() {
     onSubmit: async (values, helpers) => {
       setFormError("");
       try {
-        const response =
+        const request: AuthSubmission =
           mode === "register"
-            ? await register({
-                name: values.name.trim(),
-                username: values.username.trim(),
-                email: values.email.trim(),
-                phone: values.phone.trim(),
-                city: values.city.trim(),
-                postalCode: values.postalCode.trim(),
-                password: values.password,
-                photo: values.photo ?? undefined,
-              })
-            : await login({
-                identifier: values.identifier.trim(),
-                password: values.password,
-              });
+            ? {
+                mode: "register",
+                payload: {
+                  name: values.name.trim(),
+                  username: values.username.trim(),
+                  email: values.email.trim(),
+                  phone: values.phone.trim(),
+                  city: values.city.trim(),
+                  postalCode: values.postalCode.trim(),
+                  password: values.password,
+                  photo: values.photo ?? undefined,
+                },
+              }
+            : {
+                mode: "login",
+                payload: {
+                  identifier: values.identifier.trim(),
+                  password: values.password,
+                },
+              };
+        const response = await authMutation.mutateAsync(request);
 
         setAccessToken(response.accessToken);
         navigate("/meus-pets", { replace: true });
@@ -230,10 +249,10 @@ export function AuthPage() {
   }
 
   const photoError = formik.touched.photo ? formik.errors.photo : undefined;
+  const isSubmitting = formik.isSubmitting || authMutation.isPending;
 
   return (
-    <FormikProvider value={formik}>
-      <main className="min-h-screen bg-canvas">
+    <main className="min-h-screen bg-canvas">
       <div className="mx-auto grid min-h-screen max-w-[1440px] md:grid-cols-[0.88fr_1.12fr]">
         <aside className="relative overflow-hidden bg-graphite px-6 pb-7 pt-5 text-white md:flex md:min-h-screen md:flex-col md:justify-between md:px-12 md:py-10 lg:px-16">
           <div className="absolute -right-32 top-28 hidden h-80 w-80 rounded-full border border-white/5 md:block" />
@@ -314,11 +333,12 @@ export function AuthPage() {
             <form className="space-y-4" noValidate onSubmit={formik.handleSubmit}>
               {mode === "register" ? (
                 <>
-                  <TextField autoComplete="name" label={t("authName")} name="name" required />
-                  <TextField autoComplete="username" label={t("authUsername")} name="username" required />
-                  <TextField autoComplete="email" label={t("authEmail")} name="email" required type="email" />
+                  <TextField autoComplete="name" formik={formik} label={t("authName")} name="name" required />
+                  <TextField autoComplete="username" formik={formik} label={t("authUsername")} name="username" required />
+                  <TextField autoComplete="email" formik={formik} label={t("authEmail")} name="email" required type="email" />
                   <TextField
                     autoComplete="tel"
+                    formik={formik}
                     hint={t("authPhoneHint")}
                     label={t("authPhone")}
                     name="phone"
@@ -326,12 +346,12 @@ export function AuthPage() {
                     type="tel"
                   />
                   <div className="grid grid-cols-2 gap-3">
-                    <TextField autoComplete="address-level2" label={t("authCity")} name="city" required />
-                    <TextField autoComplete="postal-code" label={t("authPostalCode")} name="postalCode" required />
+                    <TextField autoComplete="address-level2" formik={formik} label={t("authCity")} name="city" required />
+                    <TextField autoComplete="postal-code" formik={formik} label={t("authPostalCode")} name="postalCode" required />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <TextField autoComplete="new-password" label={t("authPassword")} name="password" required type="password" />
-                    <TextField autoComplete="new-password" label={t("authConfirmPassword")} name="confirmPassword" required type="password" />
+                    <TextField autoComplete="new-password" formik={formik} label={t("authPassword")} name="password" required type="password" />
+                    <TextField autoComplete="new-password" formik={formik} label={t("authConfirmPassword")} name="confirmPassword" required type="password" />
                   </div>
                   <div>
                     <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -379,8 +399,8 @@ export function AuthPage() {
                 </>
               ) : (
                 <>
-                  <TextField autoComplete="username" label={t("authIdentifier")} name="identifier" required />
-                  <TextField autoComplete="current-password" label={t("authPassword")} name="password" required type="password" />
+                  <TextField autoComplete="username" formik={formik} label={t("authIdentifier")} name="identifier" required />
+                  <TextField autoComplete="current-password" formik={formik} label={t("authPassword")} name="password" required type="password" />
                   <div className="flex justify-end">
                     <Link className="text-sm font-semibold text-primary hover:text-primary-hover" to="/recuperar-senha">
                       {t("authForgot")}
@@ -394,8 +414,8 @@ export function AuthPage() {
                   {formError}
                 </p>
               )}
-              <Button className="w-full" disabled={formik.isSubmitting} type="submit">
-                {formik.isSubmitting
+              <Button className="w-full" disabled={isSubmitting} type="submit">
+                {isSubmitting
                   ? t("authLoading")
                   : mode === "register"
                     ? t("authSubmitRegister")
@@ -416,7 +436,6 @@ export function AuthPage() {
           </div>
         </section>
       </div>
-      </main>
-    </FormikProvider>
+    </main>
   );
 }
