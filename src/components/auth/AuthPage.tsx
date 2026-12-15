@@ -1,72 +1,213 @@
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { HTMLInputTypeAttribute } from "react";
+import axios from "axios";
+import { FormikProvider, useField, useFormik } from "formik";
+import * as Yup from "yup";
 import { Check, PawPrint, Upload, UserRound } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useI18n } from "../../i18n";
-import { ApiError, setAccessToken } from "../../lib/api";
+import { useI18n, type TranslationKey } from "../../i18n";
+import { setAccessToken } from "../../lib/api";
 import { login, register } from "../../lib/auth";
 import { Logo } from "../brand/Logo";
 import { LanguageSelector } from "../shared/LanguageSelector";
 import { Button } from "../ui/button";
 
 type AuthMode = "register" | "login";
-type RegisterField = "name" | "username" | "email" | "phone" | "city" | "postalCode" | "password" | "photo";
-type FieldErrors = Partial<Record<RegisterField, string>>;
+
+interface AuthValues {
+  name: string;
+  username: string;
+  email: string;
+  phone: string;
+  city: string;
+  postalCode: string;
+  password: string;
+  confirmPassword: string;
+  identifier: string;
+  photo: File | null;
+}
+
+type TextFieldName = Exclude<keyof AuthValues, "photo">;
+type DuplicateField = "username" | "email";
+type FieldErrors = Partial<Record<DuplicateField, string>>;
+type Translate = (key: TranslationKey) => string;
 
 const inputClassName =
   "h-11 w-full rounded-control border border-border-strong bg-white px-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-primary focus:ring-2 focus:ring-primary/15";
 
-function getErrorMessage(error: unknown) {
-  if (!(error instanceof ApiError)) return null;
-
-  try {
-    const body: unknown = JSON.parse(error.message);
-    if (typeof body === "string") return body;
-    if (body && typeof body === "object" && "message" in body) {
-      const message = body.message;
-      if (typeof message === "string") return message;
-      if (Array.isArray(message)) return message.filter((item) => typeof item === "string").join(". ");
+function getResponseMessage(data: unknown): string | null {
+  if (typeof data === "string") {
+    try {
+      return getResponseMessage(JSON.parse(data) as unknown) ?? data;
+    } catch {
+      return data;
     }
-  } catch {
-    return error.message;
   }
-  return error.message;
+  if (data && typeof data === "object" && "message" in data) {
+    const message = data.message;
+    if (typeof message === "string") return message;
+    if (Array.isArray(message)) {
+      return message.filter((item): item is string => typeof item === "string").join(". ");
+    }
+  }
+  return null;
 }
 
-function getFieldErrors(error: unknown): FieldErrors {
-  if (!(error instanceof ApiError) || error.status !== 409) return {};
-  const message = getErrorMessage(error)?.toLowerCase() ?? "";
+function getApiErrorMessage(error: unknown) {
+  return axios.isAxiosError(error) ? getResponseMessage(error.response?.data) : null;
+}
+
+function getDuplicateFieldErrors(error: unknown): FieldErrors {
+  if (!axios.isAxiosError(error) || error.response?.status !== 409) return {};
+  const message = getApiErrorMessage(error)?.toLowerCase() ?? "";
   const errors: FieldErrors = {};
 
   if (message.includes("username") || message.includes("usuário") || message.includes("utilizador")) {
     errors.username = message;
   }
-  if (message.includes("email") || message.includes("e-mail")) {
-    errors.email = message;
-  }
+  if (message.includes("email") || message.includes("e-mail")) errors.email = message;
   return errors;
+}
+
+function getRegisterSchema(t: Translate) {
+  const required = t("authRequiredField");
+
+  return Yup.object({
+    name: Yup.string().trim().required(required),
+    username: Yup.string().trim().required(required),
+    email: Yup.string().trim().email(t("authInvalidEmail")).required(required),
+    phone: Yup.string().trim().required(t("authRequiredPhone")),
+    city: Yup.string().trim().required(required),
+    postalCode: Yup.string().trim().required(required),
+    password: Yup.string().min(8, t("authRequiredPassword")).required(required),
+    confirmPassword: Yup.string()
+      .oneOf([Yup.ref("password")], t("authPasswordMismatch"))
+      .required(required),
+    identifier: Yup.string(),
+    photo: Yup.mixed<File>()
+      .nullable()
+      .test(
+        "photo-format",
+        t("authInvalidPhoto"),
+        (file) => !file || ["image/jpeg", "image/png", "image/webp"].includes(file.type),
+      )
+      .test("photo-size", t("authPhotoTooLarge"), (file) => !file || file.size <= 5 * 1024 * 1024),
+  });
+}
+
+function getLoginSchema(t: Translate) {
+  const required = t("authRequiredField");
+
+  return Yup.object({
+    identifier: Yup.string().trim().required(required),
+    password: Yup.string().required(required),
+  });
+}
+
+function TextField({
+  autoComplete,
+  hint,
+  label,
+  name,
+  required = false,
+  type = "text",
+}: {
+  autoComplete?: string;
+  hint?: string;
+  label: string;
+  name: TextFieldName;
+  required?: boolean;
+  type?: HTMLInputTypeAttribute;
+}) {
+  const [field, meta] = useField<string>(name);
+  const error = meta.touched ? meta.error : undefined;
+  const hintId = hint ? `${name}-hint` : undefined;
+  const errorId = error ? `${name}-error` : undefined;
+
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor={name}>
+        {label} {required && <span aria-hidden="true" className="text-danger">*</span>}
+      </label>
+      <input
+        {...field}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
+        aria-invalid={Boolean(error)}
+        aria-required={required}
+        autoComplete={autoComplete}
+        className={inputClassName}
+        id={name}
+        type={type}
+      />
+      {hint && <p className="mb-0 mt-1 text-xs leading-5 text-muted" id={hintId}>{hint}</p>}
+      {error && <p className="mb-0 mt-1 text-xs text-danger" id={errorId}>{error}</p>}
+    </div>
+  );
 }
 
 export function AuthPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [mode, setMode] = useState<AuthMode>(searchParams.get("modo") === "cadastro" ? "register" : "login");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const mode: AuthMode = searchParams.get("modo") === "cadastro" ? "register" : "login";
   const [formError, setFormError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const validationSchema = useMemo(
+    () => (mode === "register" ? getRegisterSchema(t) : getLoginSchema(t)),
+    [mode, t],
+  );
+
+  const formik = useFormik<AuthValues>({
+    initialValues: {
+      name: "",
+      username: "",
+      email: "",
+      phone: "",
+      city: "",
+      postalCode: "",
+      password: "",
+      confirmPassword: "",
+      identifier: "",
+      photo: null,
+    },
+    validationSchema,
+    onSubmit: async (values, helpers) => {
+      setFormError("");
+      try {
+        const response =
+          mode === "register"
+            ? await register({
+                name: values.name.trim(),
+                username: values.username.trim(),
+                email: values.email.trim(),
+                phone: values.phone.trim(),
+                city: values.city.trim(),
+                postalCode: values.postalCode.trim(),
+                password: values.password,
+                photo: values.photo ?? undefined,
+              })
+            : await login({
+                identifier: values.identifier.trim(),
+                password: values.password,
+              });
+
+        setAccessToken(response.accessToken);
+        navigate("/meus-pets", { replace: true });
+      } catch (error) {
+        Object.entries(getDuplicateFieldErrors(error)).forEach(([field, message]) => {
+          if (message) helpers.setFieldError(field, message);
+        });
+        setFormError(
+          getApiErrorMessage(error) ??
+            (mode === "register" ? t("authRegisterError") : t("authLoginError")),
+        );
+      }
+    },
+  });
 
   useEffect(() => {
-    const nextMode = searchParams.get("modo") === "cadastro" ? "register" : "login";
-    setMode(nextMode);
-    setFormError("");
-    setFieldErrors({});
-  }, [searchParams]);
-
-  useEffect(() => {
+    const photo = formik.values.photo;
     if (!photo) {
       setPhotoPreview("");
       return;
@@ -74,94 +215,30 @@ export function AuthPage() {
     const url = URL.createObjectURL(photo);
     setPhotoPreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [photo]);
+  }, [formik.values.photo]);
 
   function changeMode(nextMode: AuthMode) {
     setSearchParams(nextMode === "register" ? { modo: "cadastro" } : {});
     setFormError("");
-    setFieldErrors({});
+    formik.setErrors({});
+    formik.setTouched({});
   }
 
-  function handlePhotoChange(file?: File) {
-    setFieldErrors((previous) => ({ ...previous, photo: undefined }));
-    if (!file) {
-      setPhoto(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setFieldErrors((previous) => ({ ...previous, photo: t("authInvalidPhoto") }));
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setFieldErrors((previous) => ({ ...previous, photo: t("authPhotoTooLarge") }));
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-    setPhoto(file);
+  function setPhoto(file: File | null) {
+    void formik.setFieldTouched("photo", true, false);
+    void formik.setFieldValue("photo", file);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError("");
-    setFieldErrors({});
-    const formData = new FormData(event.currentTarget);
-
-    if (mode === "register") {
-      const phone = String(formData.get("phone") ?? "").trim();
-      const password = String(formData.get("password") ?? "");
-      const confirmPassword = String(formData.get("confirmPassword") ?? "");
-      const validationErrors: FieldErrors = {};
-      if (!phone) validationErrors.phone = t("authRequiredPhone");
-      if (password.length < 8) validationErrors.password = t("authRequiredPassword");
-      if (password !== confirmPassword) validationErrors.password = t("authPasswordMismatch");
-      if (Object.keys(validationErrors).length > 0) {
-        setFieldErrors(validationErrors);
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-    try {
-      const response =
-        mode === "register"
-          ? await register({
-              name: String(formData.get("name") ?? "").trim(),
-              username: String(formData.get("username") ?? "").trim(),
-              email: String(formData.get("email") ?? "").trim(),
-              phone: String(formData.get("phone") ?? "").trim(),
-              city: String(formData.get("city") ?? "").trim(),
-              postalCode: String(formData.get("postalCode") ?? "").trim(),
-              password: String(formData.get("password") ?? ""),
-              photo: photo ?? undefined,
-            })
-          : await login({
-              identifier: String(formData.get("identifier") ?? "").trim(),
-              password: String(formData.get("password") ?? ""),
-            });
-      setAccessToken(response.accessToken);
-      navigate("/meus-pets", { replace: true });
-    } catch (error) {
-      setFieldErrors(getFieldErrors(error));
-      setFormError(
-        getErrorMessage(error) ??
-          (mode === "register" ? t("authRegisterError") : t("authLoginError")),
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  const errorMessage = (field: RegisterField) => fieldErrors[field];
+  const photoError = formik.touched.photo ? formik.errors.photo : undefined;
 
   return (
-    <main className="min-h-screen bg-canvas">
+    <FormikProvider value={formik}>
+      <main className="min-h-screen bg-canvas">
       <div className="mx-auto grid min-h-screen max-w-[1440px] md:grid-cols-[0.88fr_1.12fr]">
         <aside className="relative overflow-hidden bg-graphite px-6 pb-7 pt-5 text-white md:flex md:min-h-screen md:flex-col md:justify-between md:px-12 md:py-10 lg:px-16">
           <div className="absolute -right-32 top-28 hidden h-80 w-80 rounded-full border border-white/5 md:block" />
           <div className="absolute -right-20 top-40 hidden h-56 w-56 rounded-full border border-white/5 md:block" />
-          <div className="relative flex items-center justify-between">
+          <div className="relative">
             <Logo className="text-[22px]" inverse />
           </div>
           <div className="relative hidden max-w-lg md:block">
@@ -234,65 +311,37 @@ export function AuthPage() {
               </p>
             </div>
 
-            <form className="space-y-4" onSubmit={handleSubmit}>
+            <form className="space-y-4" noValidate onSubmit={formik.handleSubmit}>
               {mode === "register" ? (
                 <>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="name">{t("authName")}</label>
-                    <input autoComplete="name" className={inputClassName} id="name" name="name" required />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="username">{t("authUsername")}</label>
-                    <input autoComplete="username" className={inputClassName} id="username" name="username" required />
-                    {errorMessage("username") && <p className="mb-0 mt-1 text-xs text-danger">{errorMessage("username")}</p>}
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="email">{t("authEmail")}</label>
-                    <input autoComplete="email" className={inputClassName} id="email" name="email" required type="email" />
-                    {errorMessage("email") && <p className="mb-0 mt-1 text-xs text-danger">{errorMessage("email")}</p>}
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="phone">{t("authPhone")} <span className="text-danger">*</span></label>
-                    <input
-                      aria-describedby={errorMessage("phone") ? "phone-error" : undefined}
-                      aria-invalid={Boolean(errorMessage("phone"))}
-                      aria-required="true"
-                      autoComplete="tel"
-                      className={inputClassName}
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                    />
-                    <p className="mb-0 mt-1 text-xs leading-5 text-muted">{t("authPhoneHint")}</p>
-                    {errorMessage("phone") && <p className="mb-0 mt-1 text-xs text-danger" id="phone-error">{errorMessage("phone")}</p>}
+                  <TextField autoComplete="name" label={t("authName")} name="name" required />
+                  <TextField autoComplete="username" label={t("authUsername")} name="username" required />
+                  <TextField autoComplete="email" label={t("authEmail")} name="email" required type="email" />
+                  <TextField
+                    autoComplete="tel"
+                    hint={t("authPhoneHint")}
+                    label={t("authPhone")}
+                    name="phone"
+                    required
+                    type="tel"
+                  />
+                  <div className="grid grid-cols-2 gap-3">
+                    <TextField autoComplete="address-level2" label={t("authCity")} name="city" required />
+                    <TextField autoComplete="postal-code" label={t("authPostalCode")} name="postalCode" required />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="city">{t("authCity")}</label>
-                      <input autoComplete="address-level2" className={inputClassName} id="city" name="city" required />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="postalCode">{t("authPostalCode")}</label>
-                      <input autoComplete="postal-code" className={inputClassName} id="postalCode" name="postalCode" required />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="password">{t("authPassword")}</label>
-                      <input autoComplete={mode === "register" ? "new-password" : "current-password"} className={inputClassName} id="password" minLength={8} name="password" required type="password" />
-                      {errorMessage("password") && <p className="mb-0 mt-1 text-xs text-danger">{errorMessage("password")}</p>}
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="confirmPassword">{t("authConfirmPassword")}</label>
-                      <input autoComplete="new-password" className={inputClassName} id="confirmPassword" minLength={8} name="confirmPassword" required type="password" />
-                    </div>
+                    <TextField autoComplete="new-password" label={t("authPassword")} name="password" required type="password" />
+                    <TextField autoComplete="new-password" label={t("authConfirmPassword")} name="confirmPassword" required type="password" />
                   </div>
                   <div>
                     <div className="mb-1.5 flex items-center justify-between gap-3">
                       <span className="text-sm font-medium text-ink">{t("authPhoto")}</span>
                       <button
                         className="text-xs font-semibold text-primary hover:text-primary-hover"
-                        onClick={() => handlePhotoChange()}
+                        onClick={() => {
+                          setPhoto(null);
+                          if (fileInputRef.current) fileInputRef.current.value = "";
+                        }}
                         type="button"
                       >
                         {t("authSkip")}
@@ -307,33 +356,31 @@ export function AuthPage() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-border-strong bg-white px-3 text-xs font-semibold text-ink hover:bg-canvas">
+                        <label
+                          className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-border-strong bg-white px-3 text-xs font-semibold text-ink hover:bg-canvas"
+                          htmlFor="photo"
+                        >
                           <Upload aria-hidden size={14} />
                           {t("authUpload")}
-                          <input
-                            accept="image/jpeg,image/png,image/webp"
-                            className="sr-only"
-                            onChange={(event) => handlePhotoChange(event.target.files?.[0])}
-                            ref={fileInputRef}
-                            type="file"
-                          />
                         </label>
+                        <input
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          id="photo"
+                          onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
+                          ref={fileInputRef}
+                          type="file"
+                        />
                         <p className="mb-0 mt-1 text-[11px] text-muted">{t("authPhotoHint")}</p>
                       </div>
                     </div>
-                    {errorMessage("photo") && <p className="mb-0 mt-1 text-xs text-danger">{errorMessage("photo")}</p>}
+                    {photoError && <p className="mb-0 mt-1 text-xs text-danger">{photoError}</p>}
                   </div>
                 </>
               ) : (
                 <>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="identifier">{t("authIdentifier")}</label>
-                    <input autoComplete="username" className={inputClassName} id="identifier" name="identifier" required />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-ink" htmlFor="password">{t("authPassword")}</label>
-                    <input autoComplete="current-password" className={inputClassName} id="password" name="password" required type="password" />
-                  </div>
+                  <TextField autoComplete="username" label={t("authIdentifier")} name="identifier" required />
+                  <TextField autoComplete="current-password" label={t("authPassword")} name="password" required type="password" />
                   <div className="flex justify-end">
                     <Link className="text-sm font-semibold text-primary hover:text-primary-hover" to="/recuperar-senha">
                       {t("authForgot")}
@@ -347,8 +394,12 @@ export function AuthPage() {
                   {formError}
                 </p>
               )}
-              <Button className="w-full" disabled={isSubmitting} type="submit">
-                {isSubmitting ? t("authLoading") : mode === "register" ? t("authSubmitRegister") : t("authSubmitLogin")}
+              <Button className="w-full" disabled={formik.isSubmitting} type="submit">
+                {formik.isSubmitting
+                  ? t("authLoading")
+                  : mode === "register"
+                    ? t("authSubmitRegister")
+                    : t("authSubmitLogin")}
               </Button>
             </form>
 
@@ -365,6 +416,7 @@ export function AuthPage() {
           </div>
         </section>
       </div>
-    </main>
+      </main>
+    </FormikProvider>
   );
 }

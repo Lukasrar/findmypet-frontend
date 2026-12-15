@@ -1,4 +1,4 @@
-import { apiRequest } from "./api";
+import { apiClient } from "./api";
 import type { AuthResponse } from "../types/api";
 
 export interface RegisterRequest {
@@ -28,18 +28,14 @@ export function register(request: RegisterRequest) {
   body.set("password", request.password);
   if (request.photo) body.set("photo", request.photo);
 
-  return apiRequest<AuthResponse>("/auth/register", {
-    method: "POST",
-    body,
-  });
+  return apiClient.post<AuthResponse>("/auth/register", body).then(({ data }) => data);
 }
 
 export function login(request: LoginRequest) {
-  return apiRequest<AuthResponse>("/auth/login", {
-    method: "POST",
-    body: {
+  return apiClient
+    .post<AuthResponse>("/auth/login", {
       identifier: request.identifier,
       password: request.password,
-    },
-  });
+    })
+    .then(({ data }) => data);
 }
