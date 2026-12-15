@@ -1,20 +1,21 @@
+import axios from "axios";
+
+declare module "axios" {
+  interface AxiosRequestConfig {
+    authenticated?: boolean;
+  }
+
+  interface InternalAxiosRequestConfig {
+    authenticated?: boolean;
+  }
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 const TOKEN_STORAGE_KEY = "fyndmypet_access_token";
 
-export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
-  authenticated?: boolean;
-  body?: BodyInit | Record<string, unknown> | null;
-}
-
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+});
 
 export function setAccessToken(token: string | null) {
   if (token) {
@@ -28,44 +29,24 @@ export function getAccessToken() {
   return window.localStorage.getItem(TOKEN_STORAGE_KEY);
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<T> {
-  const { authenticated = false, headers: requestHeaders, body, ...request } = options;
-  const headers = new Headers(requestHeaders);
-  let requestBody: BodyInit | null | undefined;
-
-  if (body instanceof FormData || body instanceof Blob || typeof body === "string") {
-    requestBody = body;
-  } else if (body != null) {
-    headers.set("Content-Type", "application/json");
-    requestBody = JSON.stringify(body);
-  }
-
-  if (authenticated) {
+apiClient.interceptors.request.use((config) => {
+  if (config.authenticated) {
     const token = getAccessToken();
-    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (token) config.headers.set("Authorization", `Bearer ${token}`);
   }
+  return config;
+});
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...request,
-    body: requestBody,
-    headers,
-  });
-
-  if (response.status === 401) {
-    setAccessToken(null);
-    if (window.location.pathname !== "/entrar") {
-      window.location.assign("/entrar");
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      setAccessToken(null);
+      if (window.location.pathname !== "/entrar") {
+        window.location.assign("/entrar");
+      }
     }
-  }
 
-  if (!response.ok) {
-    const message = await response.text();
-    throw new ApiError(message || response.statusText, response.status);
-  }
-
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
-}
+    return Promise.reject(error);
+  },
+);
