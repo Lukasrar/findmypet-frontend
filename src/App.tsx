@@ -4,13 +4,10 @@ import { AppHeader } from "./components/layout/AppHeader";
 import { PublicHeader } from "./components/layout/PublicHeader";
 import { EmptyState } from "./components/shared/FeedbackStates";
 import { Button } from "./components/ui/button";
+import { AuthPage } from "./components/auth/AuthPage";
 import { useI18n, type TranslationKey } from "./i18n";
 
 const routeContent: Record<string, { title: TranslationKey; description: TranslationKey }> = {
-  "/entrar": {
-    title: "signInOrCreate",
-    description: "authenticationComingSoon",
-  },
   "/recuperar-senha": {
     title: "recoverPassword",
     description: "recoveryComingSoon",
@@ -129,6 +126,8 @@ export default function App() {
     location.pathname === "/meus-pets" ||
     location.pathname === "/perfil" ||
     location.pathname.startsWith("/pets/");
+
+  if (location.pathname === "/entrar") return <AuthPage />;
 
   return (
     <div className="min-h-screen bg-canvas">
