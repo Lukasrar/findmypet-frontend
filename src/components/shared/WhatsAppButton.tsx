@@ -1,4 +1,5 @@
 import { MessageCircle } from "lucide-react";
+import { useI18n } from "../../i18n";
 import { Button } from "../ui/button";
 
 export function WhatsAppButton({
@@ -8,6 +9,7 @@ export function WhatsAppButton({
   phone: string;
   message?: string;
 }) {
+  const { t } = useI18n();
   const query = message ? `?text=${encodeURIComponent(message)}` : "";
   const number = phone.replace(/\D/g, "");
 
@@ -23,7 +25,7 @@ export function WhatsAppButton({
         target="_blank"
       >
         <MessageCircle aria-hidden size={18} />
-        Falar pelo WhatsApp
+        {t("whatsappContact")}
       </a>
     </Button>
   );

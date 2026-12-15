@@ -9,7 +9,7 @@ interface LogoProps {
 export function Logo({ className, to = "/" }: LogoProps) {
   return (
     <Link
-      aria-label="fyndmypet - início"
+      aria-label="fyndmypet - home"
       className={cn("text-[22px] font-extrabold tracking-[-0.06em]", className)}
       to={to}
     >

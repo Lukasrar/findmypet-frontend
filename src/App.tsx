@@ -4,79 +4,84 @@ import { AppHeader } from "./components/layout/AppHeader";
 import { PublicHeader } from "./components/layout/PublicHeader";
 import { EmptyState } from "./components/shared/FeedbackStates";
 import { Button } from "./components/ui/button";
+import { useI18n, type TranslationKey } from "./i18n";
 
-const routeContent: Record<string, { title: string; description: string }> = {
+const routeContent: Record<string, { title: TranslationKey; description: TranslationKey }> = {
   "/entrar": {
-    title: "Entre ou crie sua conta",
-    description: "A área de autenticação será construída na próxima etapa.",
+    title: "signInOrCreate",
+    description: "authenticationComingSoon",
   },
   "/recuperar-senha": {
-    title: "Recuperar senha",
-    description: "A recuperação de acesso será construída na próxima etapa.",
+    title: "recoverPassword",
+    description: "recoveryComingSoon",
   },
   "/meus-pets": {
-    title: "Meus pets",
-    description: "Seus pets e respectivos QR codes aparecerão aqui.",
+    title: "myPets",
+    description: "myPetsDescription",
   },
   "/pets/novo": {
-    title: "Cadastrar pet",
-    description: "O formulário de cadastro do pet será construído na próxima etapa.",
+    title: "registerPet",
+    description: "petRegistrationComingSoon",
   },
   "/pets/:id/editar": {
-    title: "Editar pet",
-    description: "O formulário de edição do pet será construído na próxima etapa.",
+    title: "editPet",
+    description: "petEditingComingSoon",
   },
   "/pets/:id": {
-    title: "Detalhes do pet",
-    description: "As informações e leituras do QR code aparecerão aqui.",
+    title: "petDetails",
+    description: "petDetailsDescription",
   },
   "/p/:code": {
-    title: "Pet identificado",
-    description: "Esta será a página pública acessada ao escanear o QR code.",
+    title: "identifiedPet",
+    description: "identifiedPetDescription",
   },
   "/perdidos": {
-    title: "Pets perdidos",
-    description: "Pets marcados como perdidos aparecerão nesta lista pública.",
+    title: "lostPets",
+    description: "lostPetsDescription",
   },
   "/perfil": {
-    title: "Meu perfil",
-    description: "As informações da sua conta serão gerenciadas aqui.",
+    title: "myProfile",
+    description: "profileDescription",
   },
 };
 
-function Placeholder({ title, description }: { title: string; description: string }) {
+function Placeholder({ title, description }: { title: TranslationKey; description: TranslationKey }) {
+  const { t } = useI18n();
+
   return (
     <main className="mx-auto max-w-6xl px-5 py-12 md:px-8 md:py-16">
-      <h1 className="m-0 text-3xl font-bold tracking-tight text-ink">{title}</h1>
-      <p className="mb-8 mt-3 max-w-xl text-base leading-7 text-muted">{description}</p>
+      <h1 className="m-0 text-3xl font-bold tracking-tight text-ink">{t(title)}</h1>
+      <p className="mb-8 mt-3 max-w-xl text-base leading-7 text-muted">{t(description)}</p>
       <EmptyState
-        description="Esta tela está preparada para receber a implementação da próxima tarefa."
-        title="Em breve"
+        description={t("nextTask")}
+        title={t("comingSoon")}
       />
     </main>
   );
 }
 
 function LandingPage() {
+  const { t } = useI18n();
+
   return (
     <main>
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:py-24">
         <div>
           <p className="mb-4 text-sm font-bold uppercase tracking-[0.12em] text-primary">
-            Mais tranquilidade para você e seu pet
+            {t("peaceOfMind")}
           </p>
           <h1 className="m-0 max-w-2xl text-4xl font-extrabold leading-tight tracking-tight text-ink md:text-5xl">
-            Se ele se perder, fica mais fácil encontrar.
+            {t("lostPetHeadline")}
           </h1>
           <p className="mb-8 mt-5 max-w-xl text-lg leading-8 text-muted">
-            Uma plaquinha com QR code conecta quem encontrou seu pet diretamente a você.
+            {t("qrTagDescription")}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button asChild>
-              <Link to="/entrar?modo=cadastro">Criar conta grátis</Link>
+              <Link to="/entrar?modo=cadastro">{t("createFreeAccount")}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to="/perdidos">Ver pets perdidos</Link>
+              <Link to="/perdidos">{t("viewLostPets")}</Link>
             </Button>
           </div>
         </div>
@@ -84,17 +89,17 @@ function LandingPage() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-soft text-primary">
             <MessageCircle aria-hidden size={30} />
           </div>
-          <h2 className="mb-2 mt-5 text-center text-xl font-bold text-ink">Um reencontro começa aqui</h2>
+          <h2 className="mb-2 mt-5 text-center text-xl font-bold text-ink">{t("reunionStartsHere")}</h2>
           <p className="m-0 text-center text-sm leading-6 text-muted">
-            O QR code mostra as informações essenciais do pet e permite contato pelo WhatsApp.
+            {t("qrContactDescription")}
           </p>
         </div>
       </section>
       <section className="border-y border-border bg-white" id="como-funciona">
         <div className="mx-auto max-w-6xl px-5 py-12 md:px-8">
-          <h2 className="m-0 text-2xl font-bold text-ink">Como funciona</h2>
+          <h2 className="m-0 text-2xl font-bold text-ink">{t("howItWorks")}</h2>
           <p className="mb-0 mt-3 max-w-2xl text-muted">
-            Cadastre seu pet, coloque o QR code na coleira e receba um aviso quando alguém escanear.
+            {t("howItWorksDescription")}
           </p>
         </div>
       </section>
