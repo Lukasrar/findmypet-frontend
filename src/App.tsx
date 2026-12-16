@@ -5,14 +5,11 @@ import { PublicHeader } from "./components/layout/PublicHeader";
 import { EmptyState } from "./components/shared/FeedbackStates";
 import { Button } from "./components/ui/button";
 import { AuthPage } from "./components/auth/AuthPage";
+import { PasswordRecoveryPage } from "./components/auth/PasswordRecoveryPage";
 import { PetsDashboard } from "./components/pets/PetsDashboard";
 import { useI18n, type TranslationKey } from "./i18n";
 
 const routeContent: Record<string, { title: TranslationKey; description: TranslationKey }> = {
-  "/recuperar-senha": {
-    title: "recoverPassword",
-    description: "recoveryComingSoon",
-  },
   "/pets/novo": {
     title: "registerPet",
     description: "petRegistrationComingSoon",
@@ -125,6 +122,7 @@ export default function App() {
     location.pathname.startsWith("/pets/");
 
   if (location.pathname === "/entrar") return <AuthPage />;
+  if (location.pathname === "/recuperar-senha") return <PasswordRecoveryPage />;
 
   return (
     <div className="min-h-screen bg-canvas">
