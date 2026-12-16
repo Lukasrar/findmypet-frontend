@@ -7,17 +7,10 @@ import { Button } from "./components/ui/button";
 import { AuthPage } from "./components/auth/AuthPage";
 import { PasswordRecoveryPage } from "./components/auth/PasswordRecoveryPage";
 import { PetsDashboard } from "./components/pets/PetsDashboard";
+import { PetFormPage } from "./components/pets/PetFormPage";
 import { useI18n, type TranslationKey } from "./i18n";
 
 const routeContent: Record<string, { title: TranslationKey; description: TranslationKey }> = {
-  "/pets/novo": {
-    title: "registerPet",
-    description: "petRegistrationComingSoon",
-  },
-  "/pets/:id/editar": {
-    title: "editPet",
-    description: "petEditingComingSoon",
-  },
   "/pets/:id": {
     title: "petDetails",
     description: "petDetailsDescription",
@@ -130,6 +123,8 @@ export default function App() {
       <Routes>
         <Route element={<LandingPage />} path="/" />
         <Route element={<PetsDashboard />} path="/meus-pets" />
+        <Route element={<PetFormPage />} path="/pets/novo" />
+        <Route element={<PetFormPage />} path="/pets/:id/editar" />
         {Object.keys(routeContent).map((path) => (
           <Route element={<RoutePlaceholder />} key={path} path={path} />
         ))}
