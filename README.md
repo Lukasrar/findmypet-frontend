@@ -11,8 +11,11 @@ npm run dev
 ```
 
 Configure `VITE_API_BASE_URL` no `.env` para apontar ao backend. As telas ainda
-em desenvolvimento usam placeholders; o contrato e o cliente HTTP ficam em
-`src/types/api.ts` e `src/lib/api.ts`.
+em desenvolvimento usam placeholders; os tipos compartilhados e o cliente
+HTTP ficam em `src/types/api.ts` e `src/lib/api.ts`. A adaptação do contrato
+de pets, incluindo a consulta separada dos arquivados, fica em `src/lib/pets.ts`.
+A API atual não fornece estado de pet perdido, foto, QR code ou última
+localização; o dashboard não simula esses dados.
 
 ## Idiomas
 

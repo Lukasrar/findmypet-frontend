@@ -23,7 +23,6 @@ export interface Pet {
   birthDate?: string | null;
   description?: string | null;
   photoUrl?: string | null;
-  isLost: boolean;
   isArchived: boolean;
   qrCode: {
     code: string;
@@ -45,7 +44,7 @@ export interface QrScan {
 export interface PublicPet {
   pet: Pick<
     Pet,
-    "name" | "species" | "breed" | "description" | "photoUrl" | "isLost"
+    "name" | "species" | "breed" | "description" | "photoUrl"
   >;
   tutor: {
     name: string;

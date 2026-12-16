@@ -1,6 +1,6 @@
 import { ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useI18n } from "../../i18n";
 import { setAccessToken } from "../../lib/api";
 import { Logo } from "../brand/Logo";
@@ -24,12 +24,23 @@ export function AppHeader() {
         <div className="flex items-center gap-10">
           <Logo />
           <nav className="hidden items-center gap-7 md:flex" aria-label="App navigation">
-            <Link className="text-sm font-semibold text-ink hover:text-primary" to="/meus-pets">
+            <NavLink
+              className={({ isActive }) =>
+                `text-sm hover:text-primary ${isActive ? "font-semibold text-primary" : "font-medium text-muted"}`
+              }
+              end
+              to="/meus-pets"
+            >
               {t("myPets")}
-            </Link>
-            <Link className="text-sm font-medium text-muted hover:text-ink" to="/perdidos">
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `text-sm hover:text-primary ${isActive ? "font-semibold text-primary" : "font-medium text-muted"}`
+              }
+              to="/perdidos"
+            >
               {t("lostPets")}
-            </Link>
+            </NavLink>
           </nav>
         </div>
         <div className="hidden items-center gap-3 md:flex">
@@ -83,12 +94,25 @@ export function AppHeader() {
           aria-label="Compact app navigation"
           className="absolute left-0 right-0 top-full flex flex-col border-b border-border bg-white p-4 shadow-sm md:hidden"
         >
-          <Link className="rounded-control px-3 py-3 text-sm font-semibold text-ink" onClick={() => setMenuOpen(false)} to="/meus-pets">
+          <NavLink
+            className={({ isActive }) =>
+              `rounded-control px-3 py-3 text-sm ${isActive ? "font-semibold text-primary" : "font-medium text-ink"}`
+            }
+            end
+            onClick={() => setMenuOpen(false)}
+            to="/meus-pets"
+          >
             {t("myPets")}
-          </Link>
-          <Link className="rounded-control px-3 py-3 text-sm font-medium text-ink" onClick={() => setMenuOpen(false)} to="/perdidos">
+          </NavLink>
+          <NavLink
+            className={({ isActive }) =>
+              `rounded-control px-3 py-3 text-sm ${isActive ? "font-semibold text-primary" : "font-medium text-ink"}`
+            }
+            onClick={() => setMenuOpen(false)}
+            to="/perdidos"
+          >
             {t("lostPets")}
-          </Link>
+          </NavLink>
           <Link className="rounded-control px-3 py-3 text-sm font-medium text-ink" onClick={() => setMenuOpen(false)} to="/perfil">
             {t("profile")}
           </Link>
