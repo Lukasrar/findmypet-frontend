@@ -6,7 +6,7 @@ import { useFormik } from "formik";
 import type { FormikProps } from "formik";
 import * as Yup from "yup";
 import { Check, PawPrint, Upload, UserRound } from "lucide-react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { setAccessToken } from "../../lib/api";
 import { login, register, type LoginRequest, type RegisterRequest } from "../../lib/auth";
@@ -186,9 +186,15 @@ function TextField({
 
 export function AuthPage() {
   const { language, t } = useI18n();
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const mode: AuthMode = searchParams.get("modo") === "cadastro" ? "register" : "login";
+  const passwordChanged =
+    location.state !== null &&
+    typeof location.state === "object" &&
+    "passwordChanged" in location.state &&
+    location.state.passwordChanged === true;
   const [formError, setFormError] = useState("");
   const [photoPreview, setPhotoPreview] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -327,6 +333,14 @@ export function AuthPage() {
             <div className="mb-4 flex justify-end">
               <LanguageSelector />
             </div>
+            {passwordChanged && (
+              <p
+                className="mb-5 rounded-control border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800"
+                role="status"
+              >
+                {t("recoveryPasswordChanged")}
+              </p>
+            )}
             <div className="mb-7 grid grid-cols-2 rounded-control bg-[#ECEEF2] p-1" role="tablist">
               <button
                 aria-selected={mode === "register"}
