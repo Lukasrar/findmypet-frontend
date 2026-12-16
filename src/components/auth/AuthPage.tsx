@@ -26,7 +26,7 @@ interface AuthValues {
   postalCode: string;
   password: string;
   confirmPassword: string;
-  identifier: string;
+  loginEmail: string;
   photo: File | null;
 }
 
@@ -79,17 +79,44 @@ function getRegisterSchema(t: Translate) {
   const required = t("authRequiredField");
 
   return Yup.object({
-    name: Yup.string().trim().required(required),
-    username: Yup.string().trim().required(required),
-    email: Yup.string().trim().email(t("authInvalidEmail")).required(required),
-    phone: Yup.string().trim().required(t("authRequiredPhone")),
-    city: Yup.string().trim().required(required),
-    postalCode: Yup.string().trim().required(required),
-    password: Yup.string().min(8, t("authRequiredPassword")).required(required),
+    name: Yup.string()
+      .trim()
+      .min(2, t("authNameLength"))
+      .max(100, t("authNameLength"))
+      .required(required),
+    username: Yup.string()
+      .trim()
+      .min(3, t("authUsernameLength"))
+      .max(50, t("authUsernameLength"))
+      .matches(/^[a-zA-Z0-9_.-]+$/, t("authUsernameFormat"))
+      .required(required),
+    email: Yup.string()
+      .trim()
+      .email(t("authInvalidEmail"))
+      .max(50, t("authEmailTooLong"))
+      .required(required),
+    phone: Yup.string()
+      .trim()
+      .matches(/^\+[1-9]\d{1,14}$/, {
+        message: t("authPhoneFormat"),
+        excludeEmptyString: true,
+      })
+      .required(t("authRequiredPhone")),
+    city: Yup.string().trim().max(50, t("authCityTooLong")).required(required),
+    postalCode: Yup.string()
+      .trim()
+      .matches(/^\d{5}-?\d{3}$/, {
+        message: t("authZipCodeFormat"),
+        excludeEmptyString: true,
+      })
+      .required(required),
+    password: Yup.string()
+      .min(8, t("authRequiredPassword"))
+      .max(72, t("authPasswordTooLong"))
+      .required(required),
     confirmPassword: Yup.string()
       .oneOf([Yup.ref("password")], t("authPasswordMismatch"))
       .required(required),
-    identifier: Yup.string(),
     photo: Yup.mixed<File>()
       .nullable()
       .test(
@@ -105,7 +132,11 @@ function getLoginSchema(t: Translate) {
   const required = t("authRequiredField");
 
   return Yup.object({
-    identifier: Yup.string().trim().required(required),
+    loginEmail: Yup.string()
+      .trim()
+      .email(t("authInvalidEmail"))
+      .max(50, t("authEmailTooLong"))
+      .required(required),
     password: Yup.string().required(required),
   });
 }
@@ -154,7 +185,7 @@ function TextField({
 }
 
 export function AuthPage() {
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const mode: AuthMode = searchParams.get("modo") === "cadastro" ? "register" : "login";
@@ -180,7 +211,7 @@ export function AuthPage() {
       postalCode: "",
       password: "",
       confirmPassword: "",
-      identifier: "",
+      loginEmail: "",
       photo: null,
     },
     validationSchema,
@@ -195,17 +226,17 @@ export function AuthPage() {
                   name: values.name.trim(),
                   username: values.username.trim(),
                   email: values.email.trim(),
-                  phone: values.phone.trim(),
+                  phoneNumber: values.phone.trim(),
                   city: values.city.trim(),
-                  postalCode: values.postalCode.trim(),
+                  zipCode: values.postalCode.trim(),
                   password: values.password,
-                  photo: values.photo ?? undefined,
+                  language,
                 },
               }
             : {
                 mode: "login",
                 payload: {
-                  identifier: values.identifier.trim(),
+                  email: values.loginEmail.trim(),
                   password: values.password,
                 },
               };
@@ -392,6 +423,7 @@ export function AuthPage() {
                           type="file"
                         />
                         <p className="mb-0 mt-1 text-[11px] text-muted">{t("authPhotoHint")}</p>
+                        <p className="mb-0 mt-1 text-[11px] text-muted">{t("authPhotoNotSupported")}</p>
                       </div>
                     </div>
                     {photoError && <p className="mb-0 mt-1 text-xs text-danger">{photoError}</p>}
@@ -399,7 +431,7 @@ export function AuthPage() {
                 </>
               ) : (
                 <>
-                  <TextField autoComplete="username" formik={formik} label={t("authIdentifier")} name="identifier" required />
+                  <TextField autoComplete="email" formik={formik} label={t("authIdentifier")} name="loginEmail" required type="email" />
                   <TextField autoComplete="current-password" formik={formik} label={t("authPassword")} name="password" required type="password" />
                   <div className="flex justify-end">
                     <Link className="text-sm font-semibold text-primary hover:text-primary-hover" to="/recuperar-senha">

@@ -5,37 +5,59 @@ export interface RegisterRequest {
   name: string;
   username: string;
   email: string;
-  phone: string;
+  phoneNumber: string;
   city: string;
-  postalCode: string;
+  zipCode: string;
   password: string;
-  photo?: File;
+  language: "pt" | "en";
 }
 
 export interface LoginRequest {
-  identifier: string;
+  email: string;
   password: string;
 }
 
-export function register(request: RegisterRequest) {
-  const body = new FormData();
-  body.set("name", request.name);
-  body.set("username", request.username);
-  body.set("email", request.email);
-  body.set("phone", request.phone);
-  body.set("city", request.city);
-  body.set("postalCode", request.postalCode);
-  body.set("password", request.password);
-  if (request.photo) body.set("photo", request.photo);
-
-  return apiClient.post<AuthResponse>("/auth/register", body).then(({ data }) => data);
+interface BackendUser {
+  _id: string;
+  username: string;
+  name: string;
+  email: string;
+  phoneNumber: string;
+  city: string;
+  zipCode: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-export function login(request: LoginRequest) {
-  return apiClient
-    .post<AuthResponse>("/auth/login", {
-      identifier: request.identifier,
-      password: request.password,
-    })
-    .then(({ data }) => data);
+interface SignInResponse {
+  accessToken: string;
+  data: BackendUser;
+}
+
+function toAuthResponse(response: SignInResponse): AuthResponse {
+  const { data } = response;
+  return {
+    accessToken: response.accessToken,
+    user: {
+      id: data._id,
+      username: data.username,
+      name: data.name,
+      email: data.email,
+      phone: data.phoneNumber,
+      city: data.city,
+      postalCode: data.zipCode,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    },
+  };
+}
+
+export async function register(request: RegisterRequest): Promise<AuthResponse> {
+  await apiClient.post<BackendUser>("/auth/signup", request);
+  return login({ email: request.email, password: request.password });
+}
+
+export async function login(request: LoginRequest): Promise<AuthResponse> {
+  const { data } = await apiClient.post<SignInResponse>("/auth/signin", request);
+  return toAuthResponse(data);
 }
