@@ -1,23 +1,28 @@
 import type { HTMLAttributes } from "react";
+import { useI18n } from "../../i18n";
 import { cn } from "../../lib/utils";
 
 type StatusBadgeProps = HTMLAttributes<HTMLSpanElement> & {
-  status: "lost" | "active" | "archived";
+  status: "lost" | "active" | "archived" | "unavailable";
 };
 
 const statusStyles = {
   lost: "bg-danger text-white",
   active: "bg-primary-soft text-primary",
   archived: "bg-border-strong text-muted",
+  unavailable: "bg-border-strong text-muted",
 };
 
 const statusLabels = {
-  lost: "PERDIDO",
-  active: "QR ATIVO",
-  archived: "ARQUIVADO",
-};
+  lost: "statusLost",
+  active: "statusActive",
+  archived: "statusArchived",
+  unavailable: "statusQrUnavailable",
+} as const;
 
 export function StatusBadge({ className, status, ...props }: StatusBadgeProps) {
+  const { t } = useI18n();
+
   return (
     <span
       className={cn(
@@ -27,7 +32,7 @@ export function StatusBadge({ className, status, ...props }: StatusBadgeProps) {
       )}
       {...props}
     >
-      {statusLabels[status]}
+      {t(statusLabels[status])}
     </span>
   );
 }

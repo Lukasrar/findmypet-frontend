@@ -5,16 +5,13 @@ import { PublicHeader } from "./components/layout/PublicHeader";
 import { EmptyState } from "./components/shared/FeedbackStates";
 import { Button } from "./components/ui/button";
 import { AuthPage } from "./components/auth/AuthPage";
+import { PetsDashboard } from "./components/pets/PetsDashboard";
 import { useI18n, type TranslationKey } from "./i18n";
 
 const routeContent: Record<string, { title: TranslationKey; description: TranslationKey }> = {
   "/recuperar-senha": {
     title: "recoverPassword",
     description: "recoveryComingSoon",
-  },
-  "/meus-pets": {
-    title: "myPets",
-    description: "myPetsDescription",
   },
   "/pets/novo": {
     title: "registerPet",
@@ -134,6 +131,7 @@ export default function App() {
       {isAppRoute ? <AppHeader /> : <PublicHeader />}
       <Routes>
         <Route element={<LandingPage />} path="/" />
+        <Route element={<PetsDashboard />} path="/meus-pets" />
         {Object.keys(routeContent).map((path) => (
           <Route element={<RoutePlaceholder />} key={path} path={path} />
         ))}
