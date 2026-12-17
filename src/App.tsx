@@ -8,6 +8,7 @@ import { PetsDashboard } from "./components/pets/PetsDashboard";
 import { LandingPage } from "./components/landing/LandingPage";
 import { PetFormPage } from "./components/pets/PetFormPage";
 import { LostPetsPage } from "./components/pets/LostPetsPage";
+import { PublicPetPage } from "./components/pets/PublicPetPage";
 import { useI18n, type TranslationKey } from "./i18n";
 
 const routeContent: Record<
@@ -17,10 +18,6 @@ const routeContent: Record<
   "/pets/:id": {
     title: "petDetails",
     description: "petDetailsDescription",
-  },
-  "/p/:code": {
-    title: "identifiedPet",
-    description: "identifiedPetDescription",
   },
   "/perfil": {
     title: "myProfile",
@@ -55,7 +52,6 @@ function getRouteContent(pathname: string) {
     return routeContent["/pets/:id/editar"];
   }
   if (pathname.startsWith("/pets/")) return routeContent["/pets/:id"];
-  if (pathname.startsWith("/p/")) return routeContent["/p/:code"];
   return routeContent[pathname];
 }
 
@@ -72,19 +68,21 @@ export default function App() {
     location.pathname === "/meus-pets" ||
     location.pathname === "/perfil" ||
     location.pathname.startsWith("/pets/");
+  const isPublicPetRoute = location.pathname.startsWith("/p/");
 
   if (location.pathname === "/entrar") return <AuthPage />;
   if (location.pathname === "/recuperar-senha") return <PasswordRecoveryPage />;
 
   return (
     <div className="min-h-screen bg-canvas">
-      {isAppRoute ? <AppHeader /> : <PublicHeader />}
+      {isPublicPetRoute ? null : isAppRoute ? <AppHeader /> : <PublicHeader />}
       <Routes>
         <Route element={<LandingPage />} path="/" />
         <Route element={<PetsDashboard />} path="/meus-pets" />
         <Route element={<PetFormPage />} path="/pets/novo" />
         <Route element={<PetFormPage />} path="/pets/:id/editar" />
         <Route element={<LostPetsPage />} path="/perdidos" />
+        <Route element={<PublicPetPage />} path="/p/:code" />
         {Object.keys(routeContent).map((path) => (
           <Route element={<RoutePlaceholder />} key={path} path={path} />
         ))}
