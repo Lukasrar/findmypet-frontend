@@ -7,6 +7,7 @@ import { PasswordRecoveryPage } from "./components/auth/PasswordRecoveryPage";
 import { PetsDashboard } from "./components/pets/PetsDashboard";
 import { LandingPage } from "./components/landing/LandingPage";
 import { PetFormPage } from "./components/pets/PetFormPage";
+import { LostPetsPage } from "./components/pets/LostPetsPage";
 import { useI18n, type TranslationKey } from "./i18n";
 
 const routeContent: Record<
@@ -20,10 +21,6 @@ const routeContent: Record<
   "/p/:code": {
     title: "identifiedPet",
     description: "identifiedPetDescription",
-  },
-  "/perdidos": {
-    title: "lostPets",
-    description: "lostPetsDescription",
   },
   "/perfil": {
     title: "myProfile",
@@ -87,6 +84,7 @@ export default function App() {
         <Route element={<PetsDashboard />} path="/meus-pets" />
         <Route element={<PetFormPage />} path="/pets/novo" />
         <Route element={<PetFormPage />} path="/pets/:id/editar" />
+        <Route element={<LostPetsPage />} path="/perdidos" />
         {Object.keys(routeContent).map((path) => (
           <Route element={<RoutePlaceholder />} key={path} path={path} />
         ))}
