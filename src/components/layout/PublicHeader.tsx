@@ -11,7 +11,7 @@ export function PublicHeader() {
   const { t } = useI18n();
 
   return (
-    <header className="relative z-10 border-b border-border bg-white">
+    <header className="sticky top-0 z-30 border-b border-border bg-white">
       <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-5 md:px-8">
         <Logo />
         <nav className="hidden items-center gap-8 md:flex" aria-label="Primary navigation">
