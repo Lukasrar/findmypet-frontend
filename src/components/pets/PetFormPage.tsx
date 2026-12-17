@@ -14,6 +14,7 @@ import {
   type PetSize,
   type PetWriteRequest,
 } from "../../lib/pets";
+import { getPublicPetPhotoUrl } from "../../lib/public-pets";
 import { Button } from "../ui/button";
 import { ErrorState, LoadingState } from "../shared/FeedbackStates";
 
@@ -187,7 +188,9 @@ export function PetFormPage() {
       description: pet.description ?? "",
       reward: pet.reward === undefined ? "" : String(pet.reward),
     });
-    setExistingPhotoUrl(pet.photoUrl ?? null);
+    setExistingPhotoUrl(
+      pet.photoId ? getPublicPetPhotoUrl(pet.photoId) : pet.photoUrl ?? null,
+    );
   }, [petQuery.data]);
 
   if (isEditing && petQuery.isPending) {

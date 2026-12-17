@@ -53,7 +53,7 @@ function LostPetCard({ pet }: { pet: PublicLostPet }) {
         </p>
         <div className="mt-auto">
           <WhatsAppButton
-            message={`${pet.name} ${t("lostPetsContactMessage")}`}
+            message={t("lostPetsContactMessage").replace("{name}", pet.name)}
             phone={pet.owner.phoneNumber}
           />
         </div>

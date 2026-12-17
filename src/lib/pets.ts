@@ -27,6 +27,7 @@ interface BackendPetRecord {
   color?: string;
   description?: string | null;
   reward?: number;
+  photoId?: string | null;
   photoUrl?: string | null;
   qrCode?: {
     code: string;
@@ -53,6 +54,7 @@ export interface PetListItem {
   color?: string;
   description?: string | null;
   reward?: number;
+  photoId?: string | null;
   photoUrl?: string | null;
   isArchived: boolean;
   qrCode?: {
@@ -88,6 +90,7 @@ function toPetListItem(pet: BackendPetRecord): PetListItem {
     color: pet.color,
     description: pet.description,
     reward: pet.reward,
+    photoId: pet.photoId,
     photoUrl: pet.photoUrl,
     isArchived: Boolean(pet.archivedAt),
     qrCode: pet.qrCode,
