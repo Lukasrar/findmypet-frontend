@@ -6,17 +6,13 @@ import { AuthPage } from "./components/auth/AuthPage";
 import { PasswordRecoveryPage } from "./components/auth/PasswordRecoveryPage";
 import { PetsDashboard } from "./components/pets/PetsDashboard";
 import { LandingPage } from "./components/landing/LandingPage";
+import { PetFormPage } from "./components/pets/PetFormPage";
 import { useI18n, type TranslationKey } from "./i18n";
 
-const routeContent: Record<string, { title: TranslationKey; description: TranslationKey }> = {
-  "/pets/novo": {
-    title: "registerPet",
-    description: "petRegistrationComingSoon",
-  },
-  "/pets/:id/editar": {
-    title: "editPet",
-    description: "petEditingComingSoon",
-  },
+const routeContent: Record<
+  string,
+  { title: TranslationKey; description: TranslationKey }
+> = {
   "/pets/:id": {
     title: "petDetails",
     description: "petDetailsDescription",
@@ -35,17 +31,24 @@ const routeContent: Record<string, { title: TranslationKey; description: Transla
   },
 };
 
-function Placeholder({ title, description }: { title: TranslationKey; description: TranslationKey }) {
+function Placeholder({
+  title,
+  description,
+}: {
+  title: TranslationKey;
+  description: TranslationKey;
+}) {
   const { t } = useI18n();
 
   return (
     <main className="mx-auto max-w-6xl px-5 py-12 md:px-8 md:py-16">
-      <h1 className="m-0 text-3xl font-bold tracking-tight text-ink">{t(title)}</h1>
-      <p className="mb-8 mt-3 max-w-xl text-base leading-7 text-muted">{t(description)}</p>
-      <EmptyState
-        description={t("nextTask")}
-        title={t("comingSoon")}
-      />
+      <h1 className="m-0 text-3xl font-bold tracking-tight text-ink">
+        {t(title)}
+      </h1>
+      <p className="mb-8 mt-3 max-w-xl text-base leading-7 text-muted">
+        {t(description)}
+      </p>
+      <EmptyState description={t("nextTask")} title={t("comingSoon")} />
     </main>
   );
 }
@@ -82,6 +85,8 @@ export default function App() {
       <Routes>
         <Route element={<LandingPage />} path="/" />
         <Route element={<PetsDashboard />} path="/meus-pets" />
+        <Route element={<PetFormPage />} path="/pets/novo" />
+        <Route element={<PetFormPage />} path="/pets/:id/editar" />
         {Object.keys(routeContent).map((path) => (
           <Route element={<RoutePlaceholder />} key={path} path={path} />
         ))}
