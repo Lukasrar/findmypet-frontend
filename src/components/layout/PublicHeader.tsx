@@ -26,7 +26,7 @@ export function PublicHeader() {
             {t("signIn")}
           </Link>
           <Button asChild size="sm">
-            <Link to="/entrar?modo=cadastro">{t("createAccount")}</Link>
+            <Link to="/entrar?modo=cadastro">{t("createFreeAccount")}</Link>
           </Button>
         </nav>
         <Button
@@ -58,7 +58,7 @@ export function PublicHeader() {
             <LanguageSelector />
           </div>
           <Button asChild className="mt-1">
-            <Link onClick={() => setMenuOpen(false)} to="/entrar?modo=cadastro">{t("createAccount")}</Link>
+            <Link onClick={() => setMenuOpen(false)} to="/entrar?modo=cadastro">{t("createFreeAccount")}</Link>
           </Button>
         </nav>
       )}

@@ -5,6 +5,12 @@ export interface PublicLostPet {
   species: "dog" | "cat";
   photoId?: string;
   city: string;
+  lostSince: string;
+  lastSeenLocation?: string | null;
+  lastSeenAt?: string | null;
+  owner: {
+    phoneNumber: string;
+  };
 }
 
 export async function getPublicLostPets(): Promise<PublicLostPet[]> {
