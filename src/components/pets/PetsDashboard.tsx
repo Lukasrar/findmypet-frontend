@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { PawPrint, Plus } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { getPets, type PetListItem } from "../../lib/pets";
+import { getPublicPetPhotoUrl } from "../../lib/public-pets";
 import { ErrorState, LoadingState } from "../shared/FeedbackStates";
 import { StatusBadge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -14,6 +15,7 @@ function getSpeciesLabel(species: PetListItem["species"], t: (key: "dog" | "cat"
 
 function PetCard({ pet }: { pet: PetListItem }) {
   const { t } = useI18n();
+  const [imageUnavailable, setImageUnavailable] = useState(!pet.photoId);
   const status = pet.isArchived
     ? "archived"
     : pet.qrCode?.active
@@ -30,12 +32,13 @@ function PetCard({ pet }: { pet: PetListItem }) {
       to={`/pets/${encodeURIComponent(pet.id)}`}
     >
       <div className="aspect-[16/10] overflow-hidden bg-primary-soft">
-        {pet.photoUrl ? (
+        {!imageUnavailable && pet.photoId ? (
           <img
             alt={t("petPhotoAlt").replace("{name}", pet.name)}
             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
             loading="lazy"
-            src={pet.photoUrl}
+            onError={() => setImageUnavailable(true)}
+            src={getPublicPetPhotoUrl(pet.photoId)}
           />
         ) : (
           <div className="flex h-full items-center justify-center text-primary/55">

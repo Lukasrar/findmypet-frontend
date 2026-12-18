@@ -86,9 +86,30 @@ export default function App() {
       {isPublicPetRoute ? null : isAppRoute ? <AppHeader /> : <PublicHeader />}
       <Routes>
         <Route element={<LandingPage />} path="/" />
-        <Route element={<ProtectedRoute><PetsDashboard /></ProtectedRoute>} path="/meus-pets" />
-        <Route element={<ProtectedRoute><PetFormPage /></ProtectedRoute>} path="/pets/novo" />
-        <Route element={<ProtectedRoute><PetFormPage /></ProtectedRoute>} path="/pets/:id/editar" />
+        <Route
+          element={
+            <ProtectedRoute>
+              <PetsDashboard />
+            </ProtectedRoute>
+          }
+          path="/meus-pets"
+        />
+        <Route
+          element={
+            <ProtectedRoute>
+              <PetFormPage />
+            </ProtectedRoute>
+          }
+          path="/pets/novo"
+        />
+        <Route
+          element={
+            <ProtectedRoute>
+              <PetFormPage />
+            </ProtectedRoute>
+          }
+          path="/pets/:id/editar"
+        />
         <Route element={<LostPetsPage />} path="/perdidos" />
         <Route element={<PublicPetPage />} path="/p/:code" />
         {Object.keys(routeContent).map((path) => (
