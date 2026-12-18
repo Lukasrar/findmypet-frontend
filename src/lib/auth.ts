@@ -31,6 +31,7 @@ interface BackendUser {
 
 interface SignInResponse {
   accessToken: string;
+  refreshToken: string;
   data: BackendUser;
 }
 
@@ -38,6 +39,7 @@ function toAuthResponse(response: SignInResponse): AuthResponse {
   const { data } = response;
   return {
     accessToken: response.accessToken,
+    refreshToken: response.refreshToken,
     user: {
       id: data._id,
       username: data.username,

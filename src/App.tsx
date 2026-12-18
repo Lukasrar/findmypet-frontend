@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import type { ReactNode } from "react";
 import { AppHeader } from "./components/layout/AppHeader";
 import { PublicHeader } from "./components/layout/PublicHeader";
 import { EmptyState } from "./components/shared/FeedbackStates";
@@ -10,6 +11,7 @@ import { PetFormPage } from "./components/pets/PetFormPage";
 import { LostPetsPage } from "./components/pets/LostPetsPage";
 import { PublicPetPage } from "./components/pets/PublicPetPage";
 import { useI18n, type TranslationKey } from "./i18n";
+import { getAccessToken, getRefreshToken } from "./lib/api";
 
 const routeContent: Record<
   string,
@@ -62,12 +64,18 @@ function RoutePlaceholder() {
   return <Placeholder {...content} />;
 }
 
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  return getAccessToken() ? children : <Navigate replace to="/entrar" />;
+}
+
 export default function App() {
   const location = useLocation();
+  const isLoggedIn = Boolean(getAccessToken() || getRefreshToken());
   const isAppRoute =
     location.pathname === "/meus-pets" ||
     location.pathname === "/perfil" ||
-    location.pathname.startsWith("/pets/");
+    location.pathname.startsWith("/pets/") ||
+    (location.pathname === "/perdidos" && isLoggedIn);
   const isPublicPetRoute = location.pathname.startsWith("/p/");
 
   if (location.pathname === "/entrar") return <AuthPage />;
@@ -78,13 +86,42 @@ export default function App() {
       {isPublicPetRoute ? null : isAppRoute ? <AppHeader /> : <PublicHeader />}
       <Routes>
         <Route element={<LandingPage />} path="/" />
-        <Route element={<PetsDashboard />} path="/meus-pets" />
-        <Route element={<PetFormPage />} path="/pets/novo" />
-        <Route element={<PetFormPage />} path="/pets/:id/editar" />
+        <Route
+          element={
+            <ProtectedRoute>
+              <PetsDashboard />
+            </ProtectedRoute>
+          }
+          path="/meus-pets"
+        />
+        <Route
+          element={
+            <ProtectedRoute>
+              <PetFormPage />
+            </ProtectedRoute>
+          }
+          path="/pets/novo"
+        />
+        <Route
+          element={
+            <ProtectedRoute>
+              <PetFormPage />
+            </ProtectedRoute>
+          }
+          path="/pets/:id/editar"
+        />
         <Route element={<LostPetsPage />} path="/perdidos" />
         <Route element={<PublicPetPage />} path="/p/:code" />
         {Object.keys(routeContent).map((path) => (
-          <Route element={<RoutePlaceholder />} key={path} path={path} />
+          <Route
+            element={
+              <ProtectedRoute>
+                <RoutePlaceholder />
+              </ProtectedRoute>
+            }
+            key={path}
+            path={path}
+          />
         ))}
         <Route element={<Navigate replace to="/" />} path="*" />
       </Routes>

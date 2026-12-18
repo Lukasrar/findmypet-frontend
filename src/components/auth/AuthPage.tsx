@@ -8,7 +8,7 @@ import * as Yup from "yup";
 import { Check, PawPrint, Upload, UserRound } from "lucide-react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useI18n, type TranslationKey } from "../../i18n";
-import { setAccessToken } from "../../lib/api";
+import { setAccessToken, setRefreshToken } from "../../lib/api";
 import { login, register, type LoginRequest, type RegisterRequest } from "../../lib/auth";
 import type { AuthResponse } from "../../types/api";
 import { Logo } from "../brand/Logo";
@@ -249,6 +249,7 @@ export function AuthPage() {
         const response = await authMutation.mutateAsync(request);
 
         setAccessToken(response.accessToken);
+        setRefreshToken(response.refreshToken);
         navigate("/meus-pets", { replace: true });
       } catch (error) {
         Object.entries(getDuplicateFieldErrors(error)).forEach(([field, message]) => {

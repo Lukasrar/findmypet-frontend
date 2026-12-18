@@ -2,7 +2,7 @@ import { ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useI18n } from "../../i18n";
-import { setAccessToken } from "../../lib/api";
+import { clearSession } from "../../lib/api";
 import { Logo } from "../brand/Logo";
 import { LanguageSelector } from "../shared/LanguageSelector";
 import { Button } from "../ui/button";
@@ -14,7 +14,7 @@ export function AppHeader() {
   const { t } = useI18n();
 
   function signOut() {
-    setAccessToken(null);
+    clearSession();
     navigate("/entrar");
   }
 
