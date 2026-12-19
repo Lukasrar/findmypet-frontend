@@ -19,6 +19,7 @@ import { useI18n } from "../../i18n";
 import {
   archivePet,
   getPet,
+  getPetQrToken,
   getPetScans,
   markPetFound,
   markPetLost,
@@ -343,7 +344,7 @@ export function PetDetailsPage() {
   }
 
   const pet = petQuery.data;
-  const token = newPublicToken ?? pet.publicToken ?? pet.qrCode?.code;
+  const token = newPublicToken ?? getPetQrToken(pet);
   const isLost = Boolean(pet.lostSince);
   const hasCoordinates = (scansQuery.data ?? []).filter(isMappableScan);
   const photoUrl = pet.photoId ? getPublicPetPhotoUrl(pet.photoId) : pet.photoUrl;
@@ -377,7 +378,7 @@ export function PetDetailsPage() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="m-0 text-3xl font-bold tracking-tight text-ink">{pet.name}</h1>
-              <StatusBadge status={isLost ? "lost" : pet.isArchived ? "archived" : pet.qrCode?.active ? "active" : "unavailable"} />
+              <StatusBadge status={isLost ? "lost" : pet.isArchived ? "archived" : token ? "active" : "unavailable"} />
             </div>
             <p className="mb-0 mt-1 text-sm text-muted">
               {t(pet.species)}{pet.breed ? ` · ${pet.breed}` : ""}

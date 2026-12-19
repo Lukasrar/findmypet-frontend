@@ -83,6 +83,12 @@ export interface PetDetails extends PetListItem {
   reward?: number;
 }
 
+export function getPetQrToken(
+  pet: Pick<PetListItem, "publicToken" | "qrCode">,
+): string | undefined {
+  return pet.publicToken ?? pet.qrCode?.code ?? undefined;
+}
+
 export interface PetScan {
   id: string;
   petId: string;

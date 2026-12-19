@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { PawPrint, Plus } from "lucide-react";
 import { useI18n } from "../../i18n";
-import { getPets, type PetListItem } from "../../lib/pets";
+import { getPetQrToken, getPets, type PetListItem } from "../../lib/pets";
 import { getPublicPetPhotoUrl } from "../../lib/public-pets";
 import { ErrorState, LoadingState } from "../shared/FeedbackStates";
 import { StatusBadge } from "../ui/badge";
@@ -16,9 +16,10 @@ function getSpeciesLabel(species: PetListItem["species"], t: (key: "dog" | "cat"
 function PetCard({ pet }: { pet: PetListItem }) {
   const { t } = useI18n();
   const [imageUnavailable, setImageUnavailable] = useState(!pet.photoId);
+  const hasQrToken = Boolean(getPetQrToken(pet));
   const status = pet.isArchived
     ? "archived"
-    : pet.qrCode?.active
+    : hasQrToken
       ? "active"
       : "unavailable";
   const speciesLabel = getSpeciesLabel(pet.species, t);
