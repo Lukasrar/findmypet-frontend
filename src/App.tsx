@@ -11,6 +11,7 @@ import { LandingPage } from "./components/landing/LandingPage";
 import { PetFormPage } from "./components/pets/PetFormPage";
 import { LostPetsPage } from "./components/pets/LostPetsPage";
 import { PublicPetPage } from "./components/pets/PublicPetPage";
+import { ProfilePage } from "./components/profile/ProfilePage";
 import { useI18n, type TranslationKey } from "./i18n";
 import { getAccessToken, getRefreshToken } from "./lib/api";
 
@@ -27,10 +28,6 @@ const routeContent: Record<
   "/pets/:id": {
     title: "petDetails",
     description: "petDetailsDescription",
-  },
-  "/perfil": {
-    title: "myProfile",
-    description: "profileDescription",
   },
 };
 
@@ -100,6 +97,14 @@ export default function App() {
             </ProtectedRoute>
           }
           path="/meus-pets"
+        />
+        <Route
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+          path="/perfil"
         />
         <Route
           element={
