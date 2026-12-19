@@ -82,7 +82,13 @@ export default function App() {
     (location.pathname === "/perdidos" && isLoggedIn);
   const isPublicPetRoute = location.pathname.startsWith("/p/");
 
-  if (location.pathname === "/entrar") return <AuthPage />;
+  if (location.pathname === "/entrar") {
+    return getAccessToken() ? (
+      <Navigate replace to="/meus-pets" />
+    ) : (
+      <AuthPage />
+    );
+  }
   if (location.pathname === "/recuperar-senha") return <PasswordRecoveryPage />;
 
   return (

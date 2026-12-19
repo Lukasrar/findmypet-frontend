@@ -107,9 +107,13 @@ function ScanMap({ scans }: { scans: PetScan[] }) {
 
 function ScanHistory({ scans }: { scans: PetScan[] }) {
   const { language, t } = useI18n();
-  const locations = scans.filter(isMappableScan);
+  const recentScans = [...scans].sort(
+    (first, second) =>
+      new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime(),
+  );
+  const locations = recentScans.filter(isMappableScan);
 
-  if (!scans.length) {
+  if (!recentScans.length) {
     return (
       <div className="rounded-control bg-canvas px-4 py-8 text-center">
         <QrCode aria-hidden className="mx-auto text-muted" size={26} />
@@ -120,31 +124,33 @@ function ScanHistory({ scans }: { scans: PetScan[] }) {
 
   return (
     <>
-      <ul className="m-0 divide-y divide-border p-0">
-        {scans.map((scan) => (
-          <li className="flex items-start gap-3 py-3 first:pt-0 last:pb-0" key={scan.id}>
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
-              <MapPin aria-hidden size={16} />
-            </span>
-            <div className="min-w-0">
-              <p className="m-0 text-sm font-semibold text-ink">
-                {new Intl.DateTimeFormat(language === "pt" ? "pt-BR" : "en", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }).format(new Date(scan.createdAt))}
-              </p>
-              {isMappableScan(scan) ? (
-                <p className="mb-0 mt-1 text-xs text-muted">
-                  {scan.latitude.toFixed(5)}, {scan.longitude.toFixed(5)}
+      <div className="max-h-32 overflow-y-auto">
+        <ul className="m-0 divide-y divide-border p-0">
+          {recentScans.map((scan) => (
+            <li className="flex min-h-16 items-start gap-3 py-3" key={scan.id}>
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <MapPin aria-hidden size={16} />
+              </span>
+              <div className="min-w-0">
+                <p className="m-0 truncate text-sm font-semibold text-ink">
+                  {new Intl.DateTimeFormat(language === "pt" ? "pt-BR" : "en", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }).format(new Date(scan.createdAt))}
                 </p>
-              ) : (
-                <p className="mb-0 mt-1 text-xs text-muted">{t("petScanLocationDenied")}</p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {locations.length > 0 && <ScanMap scans={scans} />}
+                {isMappableScan(scan) ? (
+                  <p className="mb-0 mt-1 truncate text-xs text-muted">
+                    {scan.latitude.toFixed(5)}, {scan.longitude.toFixed(5)}
+                  </p>
+                ) : (
+                  <p className="mb-0 mt-1 truncate text-xs text-muted">{t("petScanLocationDenied")}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {locations.length > 0 && <ScanMap scans={recentScans} />}
       <p className="mb-0 mt-2 text-right text-xs text-muted">{t("petMapAttribution")}</p>
     </>
   );
