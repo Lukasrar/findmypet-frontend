@@ -29,10 +29,13 @@ interface BackendPetRecord {
   reward?: number;
   photoId?: string | null;
   photoUrl?: string | null;
+  publicToken?: string | null;
   qrCode?: {
     code: string;
     active: boolean;
   };
+  lostSince?: string | null;
+  lastSeenLocation?: string | null;
   lastLocation?: {
     latitude: number;
     longitude: number;
@@ -56,11 +59,14 @@ export interface PetListItem {
   reward?: number;
   photoId?: string | null;
   photoUrl?: string | null;
+  publicToken?: string | null;
   isArchived: boolean;
   qrCode?: {
     code: string;
     active: boolean;
   };
+  lostSince?: string | null;
+  lastSeenLocation?: string | null;
   lastLocation?: {
     latitude: number;
     longitude: number;
@@ -75,6 +81,22 @@ export interface PetDetails extends PetListItem {
   size?: PetSize;
   color?: string;
   reward?: number;
+}
+
+export interface PetScan {
+  id: string;
+  petId: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  createdAt: string;
+}
+
+interface BackendPetScan {
+  _id: string;
+  pet: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  createdAt: string;
 }
 
 function toPetListItem(pet: BackendPetRecord): PetListItem {
@@ -92,8 +114,11 @@ function toPetListItem(pet: BackendPetRecord): PetListItem {
     reward: pet.reward,
     photoId: pet.photoId,
     photoUrl: pet.photoUrl,
+    publicToken: pet.publicToken,
     isArchived: Boolean(pet.archivedAt),
     qrCode: pet.qrCode,
+    lostSince: pet.lostSince,
+    lastSeenLocation: pet.lastSeenLocation,
     lastLocation: pet.lastLocation,
     createdAt: pet.createdAt,
     updatedAt: pet.updatedAt,
@@ -122,6 +147,56 @@ export async function updatePet(id: string, request: PetWriteRequest): Promise<P
     { authenticated: true },
   );
   return toPetListItem(data);
+}
+
+export async function revokePetQr(id: string): Promise<string> {
+  const { data } = await apiClient.post<{ publicToken: string }>(
+    `/pets/${encodeURIComponent(id)}/qr/revoke`,
+    undefined,
+    { authenticated: true },
+  );
+  return data.publicToken;
+}
+
+export async function markPetLost(
+  id: string,
+  lastSeenLocation?: string,
+): Promise<PetDetails> {
+  const { data } = await apiClient.post<BackendPetRecord>(
+    `/pets/${encodeURIComponent(id)}/mark-lost`,
+    lastSeenLocation ? { lastSeenLocation } : {},
+    { authenticated: true },
+  );
+  return toPetListItem(data);
+}
+
+export async function markPetFound(id: string): Promise<PetDetails> {
+  const { data } = await apiClient.post<BackendPetRecord>(
+    `/pets/${encodeURIComponent(id)}/unmark-lost`,
+    undefined,
+    { authenticated: true },
+  );
+  return toPetListItem(data);
+}
+
+export async function archivePet(id: string): Promise<void> {
+  await apiClient.delete(`/pets/${encodeURIComponent(id)}`, {
+    authenticated: true,
+  });
+}
+
+export async function getPetScans(id: string): Promise<PetScan[]> {
+  const { data } = await apiClient.get<BackendPetScan[]>(
+    `/pets/${encodeURIComponent(id)}/scans`,
+    { authenticated: true },
+  );
+  return data.map((scan) => ({
+    id: scan._id,
+    petId: scan.pet,
+    latitude: scan.latitude,
+    longitude: scan.longitude,
+    createdAt: scan.createdAt,
+  }));
 }
 
 export async function uploadPetPhoto(id: string, photo: File): Promise<void> {

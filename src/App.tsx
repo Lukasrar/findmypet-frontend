@@ -1,8 +1,9 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { AppHeader } from "./components/layout/AppHeader";
 import { PublicHeader } from "./components/layout/PublicHeader";
-import { EmptyState } from "./components/shared/FeedbackStates";
+import { EmptyState, LoadingState } from "./components/shared/FeedbackStates";
 import { AuthPage } from "./components/auth/AuthPage";
 import { PasswordRecoveryPage } from "./components/auth/PasswordRecoveryPage";
 import { PetsDashboard } from "./components/pets/PetsDashboard";
@@ -12,6 +13,12 @@ import { LostPetsPage } from "./components/pets/LostPetsPage";
 import { PublicPetPage } from "./components/pets/PublicPetPage";
 import { useI18n, type TranslationKey } from "./i18n";
 import { getAccessToken, getRefreshToken } from "./lib/api";
+
+const PetDetailsPage = lazy(() =>
+  import("./components/pets/PetDetailsPage").then(({ PetDetailsPage }) => ({
+    default: PetDetailsPage,
+  })),
+);
 
 const routeContent: Record<
   string,
@@ -109,6 +116,16 @@ export default function App() {
             </ProtectedRoute>
           }
           path="/pets/:id/editar"
+        />
+        <Route
+          element={
+            <ProtectedRoute>
+              <Suspense fallback={<main className="mx-auto max-w-6xl px-5 py-12 md:px-8"><LoadingState /></main>}>
+                <PetDetailsPage />
+              </Suspense>
+            </ProtectedRoute>
+          }
+          path="/pets/:id"
         />
         <Route element={<LostPetsPage />} path="/perdidos" />
         <Route element={<PublicPetPage />} path="/p/:code" />
