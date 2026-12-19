@@ -32,11 +32,26 @@ export interface PublicLostPet {
   };
 }
 
+export interface PublicPetScanLocation {
+  latitude: number;
+  longitude: number;
+}
+
 export async function getPublicPet(code: string): Promise<PublicPetDetails> {
   const { data } = await apiClient.get<PublicPetDetails>(
     `/public/pets/${encodeURIComponent(code)}`,
   );
   return data;
+}
+
+export async function registerPublicPetScan(
+  code: string,
+  location?: PublicPetScanLocation,
+): Promise<void> {
+  await apiClient.post(
+    `/public/pets/${encodeURIComponent(code)}/qr-scan`,
+    location ?? {},
+  );
 }
 
 export async function getPublicLostPets(): Promise<PublicLostPet[]> {

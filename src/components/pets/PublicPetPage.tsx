@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, PawPrint } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useI18n } from "../../i18n";
 import {
   getPublicPet,
   getPublicPetPhotoUrl,
+  registerPublicPetScan,
+  type PublicPetScanLocation,
   type PublicPetDetails,
 } from "../../lib/public-pets";
 import { Logo } from "../brand/Logo";
@@ -161,6 +163,8 @@ function UnavailablePet() {
 export function PublicPetPage() {
   const { code = "" } = useParams();
   const { language, t } = useI18n();
+  const scanStartedForCode = useRef<string | null>(null);
+  const [scanError, setScanError] = useState(false);
   const {
     data: pet,
     isError,
@@ -171,6 +175,40 @@ export function PublicPetPage() {
     enabled: code.length > 0,
     retry: false,
   });
+
+  useEffect(() => {
+    if (!code || scanStartedForCode.current === code) return;
+    scanStartedForCode.current = code;
+
+    const requestScan = async () => {
+      let location: PublicPetScanLocation | undefined;
+
+      if (navigator.geolocation) {
+        try {
+          location = await new Promise<PublicPetScanLocation>((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(
+              ({ coords }) => resolve({
+                latitude: coords.latitude,
+                longitude: coords.longitude,
+              }),
+              reject,
+              { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 },
+            );
+          });
+        } catch {
+          // A denied or unavailable location must not prevent scan registration.
+        }
+      }
+
+      try {
+        await registerPublicPetScan(code, location);
+      } catch {
+        if (scanStartedForCode.current === code) setScanError(true);
+      }
+    };
+
+    void requestScan();
+  }, [code]);
 
   if (isPending) {
     return (
@@ -191,6 +229,14 @@ export function PublicPetPage() {
   return (
     <>
       <main className="mx-auto max-w-6xl px-5 pb-32 pt-5 md:px-8 md:pb-36 md:pt-8">
+        {scanError && (
+          <p
+            className="mb-4 rounded-control border border-danger/20 bg-danger/5 p-3 text-sm text-danger"
+            role="status"
+          >
+            {t("publicPetScanError")}
+          </p>
+        )}
         <section
           aria-label={
             isLost ? t("publicPetLostStatus") : t("publicPetFoundStatus")
